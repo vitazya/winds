@@ -1,5 +1,5 @@
 // При каждом изменении любого файла увеличивайте номер версии
-const VERSION='2';
+const VERSION='3';
 const CACHE='crosswind-v'+VERSION;
 const FILES=['index.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'];
 
