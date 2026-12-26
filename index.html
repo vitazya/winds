@@ -85,6 +85,8 @@ svg text{fill:#ddd;font-size:11px;font-weight:600;text-anchor:middle;dominant-ba
 <h2>Роза ветров</h2>
 <svg id="rose" viewBox="-160 -160 320 320" role="img" aria-label="Роза ветров"></svg>
 </section>
+<p id="off" role="status" style="text-align:center">Сохранение для работы без сети…</p>
+<button id="upd" hidden style="width:100%;margin-top:8px">Доступна новая версия: обновить</button>
 </main>
 <script>
 const $=id=>document.getElementById(id), MS=0.514444;
@@ -180,6 +182,34 @@ $('open').onclick=()=>{const p=$('panel');p.hidden=!p.hidden;$('open').setAttrib
 $('spd').oninput=()=>{const v=read('spd');spd=v===null?null:unit==='ms'?v/MS:v;draw()};
 draw();
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script>
+(async()=>{
+  const st=document.getElementById('off'), btn=document.getElementById('upd');
+  if(!('serviceWorker' in navigator)){st.textContent='Офлайн-режим недоступен в этом браузере';return}
+  const sw=navigator.serviceWorker;
+  let asked=false, reg;
+  btn.onclick=()=>{if(reg.waiting){asked=true;reg.waiting.postMessage('update')}};
+  sw.addEventListener('controllerchange',()=>{if(asked)location.reload()});
+  const check=()=>{
+    const ch=new MessageChannel();
+    ch.port1.onmessage=e=>st.textContent=e.data?'✓ Готово к работе без сети · версия '+e.data:'Файлы сохранены не полностью: откройте приложение с интернетом';
+    reg.active.postMessage('check',[ch.port2]);
+  };
+  const offer=()=>{if(reg.waiting&&sw.controller)btn.hidden=false};
+  try{
+    reg=await sw.register('sw.js',{updateViaCache:'none'});
+    offer();
+    const watch=w=>w&&w.addEventListener('statechange',offer);
+    watch(reg.installing);
+    reg.addEventListener('updatefound',()=>watch(reg.installing));
+    reg=await sw.ready;
+    offer();check();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+    const update=()=>reg.update().catch(()=>{});
+    update();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();check()}});
+  }catch(e){st.textContent='Не удалось сохранить для работы без сети: откройте с интернетом'}
+})();
+</script>
 </body>
 </html>
